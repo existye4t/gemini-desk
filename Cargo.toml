@@ -24,7 +24,7 @@ tao = "0.37"
 toml = "0.8"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
-tray-icon = { version = "0.26", default-features = false, features = ["ksni"] }
+tray-icon = { version = "0.27", default-features = false, features = ["ksni"] }
 ureq = { version = "3", default-features = false, features = ["native-tls", "json"] }
 url = "2.5"
 wry = "0.57"
