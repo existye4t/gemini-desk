@@ -434,7 +434,7 @@
         <div class="palette-sidebar">
           <div class="palette-search-wrap">
             <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input type="text" class="palette-search" id="cmd-search" placeholder="Filter actions…" autocomplete="off" />
+            <input type="text" class="palette-search" id="cmd-search" placeholder="Filter actions…" aria-label="Filter actions" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="cmd-list" autocomplete="off" />
           </div>
           <div class="cmd-list" id="cmd-list" role="listbox" aria-label="Clipboard actions"></div>
         </div>
@@ -528,6 +528,7 @@
   function renderCommandList() {
     const list = $('cmd-list');
     list.innerHTML = '';
+    $('cmd-search').removeAttribute('aria-activedescendant');
     if (filteredTemplates.length === 0) {
       list.innerHTML = '<div class="cmd-empty">No matching action</div>';
       return;
@@ -536,20 +537,38 @@
     filteredTemplates.forEach((tpl, idx) => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `cmd-item ${idx === selectedCmdIdx ? 'active' : ''}`;
+      btn.className = 'cmd-item';
+      btn.id = `cmd-option-${idx}`;
+      btn.tabIndex = -1;
       btn.setAttribute('role', 'option');
-      btn.setAttribute('aria-selected', idx === selectedCmdIdx ? 'true' : 'false');
+      btn.setAttribute('aria-selected', 'false');
       const shortcutHint = idx < 9 ? `${idx + 1}` : '';
-      btn.innerHTML = `<span>${tpl.label.replace(/</g, '&lt;')}</span><span class="cmd-num">${shortcutHint}</span>`;
-      btn.addEventListener('click', () => selectCommand(idx));
+      const label = document.createElement('span');
+      label.textContent = tpl.label;
+      const hint = document.createElement('span');
+      hint.className = 'cmd-num';
+      hint.textContent = shortcutHint;
+      btn.append(label, hint);
+      btn.addEventListener('mousedown', (event) => event.preventDefault());
+      btn.addEventListener('click', () => {
+        selectCommand(idx);
+        $('cmd-search').focus();
+      });
       list.appendChild(btn);
     });
   }
 
   function selectCommand(idx) {
     if (idx < 0 || idx >= filteredTemplates.length) return;
+    const previous = $(`cmd-option-${selectedCmdIdx}`);
+    previous?.classList.remove('active');
+    previous?.setAttribute('aria-selected', 'false');
     selectedCmdIdx = idx;
-    renderCommandList();
+    const active = $(`cmd-option-${idx}`);
+    active.classList.add('active');
+    active.setAttribute('aria-selected', 'true');
+    $('cmd-search').setAttribute('aria-activedescendant', active.id);
+    active.scrollIntoView({ block: 'nearest' });
     const tpl = filteredTemplates[idx];
     $('palette-editor').value = rawCapturedText
       ? applyTemplate(tpl.prompt, rawCapturedText)
@@ -564,7 +583,7 @@
       : [...allTemplates];
     selectedCmdIdx = 0;
     renderCommandList();
-    if (filteredTemplates.length > 0 && rawCapturedText) {
+    if (filteredTemplates.length > 0) {
       selectCommand(0);
     }
   });
@@ -636,7 +655,7 @@
       $('confirm-hint').textContent = 'Insert (never auto-submits)';
       selectedCmdIdx = 0;
       renderCommandList();
-      if (filteredTemplates.length > 0 && rawCapturedText) {
+      if (filteredTemplates.length > 0) {
         selectCommand(0);
       } else {
         $('palette-editor').value = rawCapturedText;
