@@ -172,11 +172,12 @@ def main() -> None:
         sys.exit(1)
 
     artifacts = {}
+    version = args.version.lstrip("v")
     for platform_key, suffix, kind in ARTIFACT_RULES:
         if platform_key in artifacts:
             continue
         for f in all_files:
-            if f.name.endswith(suffix):
+            if f.name == f"GeminiDesk-{version}{suffix}":
                 artifacts[platform_key] = {
                     "url": f"{base_url}/{f.name}",
                     "sha256": sha256_file(f),
@@ -191,7 +192,7 @@ def main() -> None:
         release_notes = Path(args.notes_file).read_text(encoding="utf-8").strip()[:4096]
 
     manifest = {
-        "version": args.version.lstrip("v"),
+        "version": version,
         "pub_date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "release_notes": release_notes,
         "min_supported_version": args.min_supported_version,
