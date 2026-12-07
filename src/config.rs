@@ -1,4 +1,5 @@
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use directories::ProjectDirs;
@@ -340,15 +341,15 @@ fn harden_private_dir(path: &Path) {
 fn harden_private_dir(_path: &Path) {}
 
 fn write_atomic(path: &Path, contents: &str) -> std::io::Result<()> {
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)?;
-    }
-    let tmp = path.with_extension("toml.tmp");
-    fs::write(&tmp, contents)?;
-    if let Err(err) = fs::rename(&tmp, path) {
-        let _ = fs::remove_file(&tmp);
-        fs::write(path, contents).map_err(|_| err)?;
-    }
+    let parent = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    fs::create_dir_all(parent)?;
+    let mut temporary = tempfile::NamedTempFile::new_in(parent)?;
+    temporary.write_all(contents.as_bytes())?;
+    temporary.as_file().sync_all()?;
+    temporary.persist(path).map_err(|err| err.error)?;
     Ok(())
 }
 
@@ -551,6 +552,23 @@ reduce_memory_when_hidden = false
         assert_eq!(loaded.clipboard_templates.len(), 7);
 
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn saves_config_when_an_old_temporary_path_is_blocked() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.toml");
+        save_config(&path, &AppConfig::default()).unwrap();
+        let blocked = path.with_extension("toml.tmp");
+        fs::create_dir_all(&blocked).unwrap();
+
+        let config = AppConfig {
+            theme: ThemePreference::Dark,
+            ..AppConfig::default()
+        };
+        save_config(&path, &config).expect("save config using a fresh temporary file");
+        assert_eq!(load_config(&path), config);
+        assert!(blocked.is_dir());
     }
 
     #[test]
