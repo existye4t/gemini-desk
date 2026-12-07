@@ -87,6 +87,33 @@ fn select_linux_soup_http_env(has_soup_force_http1: bool) -> Option<(&'static st
 }
 
 fn main() {
+    for option in std::env::args_os().skip(1) {
+        match option.to_str() {
+            Some("-h" | "--help") => {
+                println!(
+                    "Usage: gemini-desk [OPTION]\n\n\
+                       --quick-chat           Open Quick Chat\n\
+                       --companion            Open the floating companion\n\
+                       --settings[=TAB]       Open settings, optionally on a tab\n\
+                       --account              Open account settings\n\
+                       --sign-in              Start Google sign-in\n\
+                       --minimized, --tray    Start in the system tray\n\
+                       --clipboard-actions   Open clipboard actions when enabled\n\
+                       --ask-selection       Open selection capture when enabled\n\
+                       --screenshot          Open screenshot capture when enabled\n\
+                   -h, --help                Show this help\n\
+                   -V, --version             Show the installed version"
+                );
+                return;
+            }
+            Some("-V" | "--version") => {
+                println!("GeminiDesk {}", env!("CARGO_PKG_VERSION"));
+                return;
+            }
+            _ => {}
+        }
+    }
+
     #[cfg(target_os = "linux")]
     {
         let wk_ver = wry::webview_version().ok();

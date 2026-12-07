@@ -197,6 +197,8 @@ Download `GeminiDesk-1.0.2-macOS-AppleSilicon.dmg` (M1–M4) or `GeminiDesk-1.0.
 
 ## Global Shortcuts
 
+Run `gemini-desk --help` to list the launch flags or `gemini-desk --version` to print the installed version.
+
 | Action | Default Shortcut | Opt-In | CLI Wake Flag |
 | --- | --- | --- | --- |
 | **Quick Chat** | `Alt + Space` | Always enabled | `gemini-desk --quick-chat` |
