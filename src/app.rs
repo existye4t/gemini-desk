@@ -427,11 +427,14 @@ impl DesktopApp {
             }
         }
         #[cfg(target_os = "linux")]
-        platform::linux::apply_quick_chat_geometry(
-            &self.quick_chat_window,
-            self.config.quick_chat_width,
-            self.config.quick_chat_height,
-        );
+        {
+            let logical = PhysicalSize::new(w, h).to_logical::<f64>(scale.clamp(1.0, 4.0));
+            platform::linux::apply_quick_chat_geometry(
+                &self.quick_chat_window,
+                logical.width.floor().max(1.0) as u32,
+                logical.height.floor().max(1.0) as u32,
+            );
+        }
 
         self.wake_engine();
         self.quick_chat_window.set_visible(true);
@@ -917,13 +920,24 @@ impl DesktopApp {
             platform::set_window_opacity(&self.companion_window, new_cfg.companion_opacity);
         }
         #[cfg(target_os = "linux")]
-        if new_cfg.quick_chat_width != self.config.quick_chat_width
-            || new_cfg.quick_chat_height != self.config.quick_chat_height
+        if self.quick_chat_window.is_visible()
+            && (new_cfg.quick_chat_width != self.config.quick_chat_width
+                || new_cfg.quick_chat_height != self.config.quick_chat_height)
         {
-            platform::linux::apply_quick_chat_geometry(
-                &self.quick_chat_window,
+            let area = platform::work_area_for_window(&self.quick_chat_window);
+            let scale = self.quick_chat_window.scale_factor();
+            let (_, _, width, height) = platform::compute_quick_chat_rect(
+                area,
+                scale,
                 new_cfg.quick_chat_width,
                 new_cfg.quick_chat_height,
+                new_cfg.quick_chat_position,
+            );
+            let logical = PhysicalSize::new(width, height).to_logical::<f64>(scale.clamp(1.0, 4.0));
+            platform::linux::apply_quick_chat_geometry(
+                &self.quick_chat_window,
+                logical.width.floor().max(1.0) as u32,
+                logical.height.floor().max(1.0) as u32,
             );
         }
 

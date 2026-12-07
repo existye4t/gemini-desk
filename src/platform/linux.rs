@@ -249,8 +249,8 @@ pub fn style_quick_chat_window(window: &Window, dark: bool) {
 /// `gtk_window_resize(w, h)`. Keeping the borderless Quick Chat window resizable at the GTK level
 /// causes GTK3 to size it to `default_size` / `resize(w, h)` bounded by `child_min = (0, 0)`.
 pub fn apply_quick_chat_geometry(window: &Window, logical_w: u32, logical_h: u32) {
-    let w = (logical_w.clamp(520, 1400)) as i32;
-    let h = (logical_h.clamp(420, 1000)) as i32;
+    let w = logical_w as i32;
+    let h = logical_h as i32;
     let gtk_win = window.gtk_window();
     gtk_win.set_resizable(true);
     if let Some(vbox) = window.default_vbox() {

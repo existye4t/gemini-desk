@@ -37,8 +37,8 @@ pub fn compute_quick_chat_rect(
     let max_w = (work_area.width - margin * 2).max(420);
     let max_h = (work_area.height - margin * 2).max(380);
 
-    let width = desired_w.min(max_w);
-    let height = desired_h.min(max_h);
+    let width = desired_w.min(max_w).min(work_area.width.max(1));
+    let height = desired_h.min(max_h).min(work_area.height.max(1));
 
     let (raw_x, raw_y) = match position {
         QuickChatPosition::TopCenter => {
@@ -596,6 +596,20 @@ mod tests {
         assert!(x + w as i32 <= secondary.x + secondary.width);
         assert!(y >= secondary.y);
         assert!(y + h as i32 <= secondary.y + secondary.height);
+    }
+
+    #[test]
+    fn quick_chat_fits_a_work_area_smaller_than_the_preferred_minimum() {
+        let area = WorkArea {
+            x: -320,
+            y: 40,
+            width: 320,
+            height: 300,
+        };
+        assert_eq!(
+            compute_quick_chat_rect(area, 1.5, 780, 580, QuickChatPosition::BottomRight),
+            (-320, 40, 320, 300),
+        );
     }
 
     #[test]
