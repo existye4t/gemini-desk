@@ -519,7 +519,8 @@
 
   function updateCount(textareaEl, metaEl) {
     const val = textareaEl.value;
-    const chars = val.length;
+    let chars = 0;
+    for (const _ of val) chars++;
     const lines = val ? val.split(/\r?\n/).length : 0;
     metaEl.textContent = `${chars.toLocaleString()} chars${lines > 1 ? ` · ${lines} lines` : ''}`;
   }
