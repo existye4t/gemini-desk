@@ -200,13 +200,16 @@ def main() -> None:
     }
     manifest_bytes = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode("utf-8")
     manifest_path = dist_dir / "latest.json"
+    sig_path = dist_dir / "latest.json.sig"
+    priv_hex = os.environ.get("UPDATER_SIGNING_PRIVATE_KEY", "").strip()
+    sig_hex = sign_ed25519_hex(manifest_bytes, priv_hex) if priv_hex else None
+
+    # The old detached signature must not accompany the new manifest.
+    sig_path.unlink(missing_ok=True)
     manifest_path.write_bytes(manifest_bytes)
     print(f"Wrote {manifest_path} ({len(artifacts)} platform artifacts)")
 
-    priv_hex = os.environ.get("UPDATER_SIGNING_PRIVATE_KEY", "").strip()
-    if priv_hex:
-        sig_hex = sign_ed25519_hex(manifest_bytes, priv_hex)
-        sig_path = dist_dir / "latest.json.sig"
+    if sig_hex is not None:
         sig_path.write_text(sig_hex + "\n", encoding="utf-8")
         print(f"Signed {sig_path} with Ed25519")
     else:

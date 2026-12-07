@@ -34,6 +34,22 @@ class ReleaseManifestTests(unittest.TestCase):
             self.assertEqual(artifacts["linux-x86_64"]["filename"], "GeminiDesk-2.0.0-Linux-x86_64.tar.gz")
             self.assertEqual(artifacts["windows-x86_64"]["filename"], "GeminiDesk-2.0.0-Windows-x64-Setup.exe")
 
+    def test_reused_dist_has_no_stale_signature_after_unsigned_generation(self):
+        generator = Path(__file__).with_name("release_manifest.py")
+        with tempfile.TemporaryDirectory() as directory:
+            signature = Path(directory) / "latest.json.sig"
+            signature.write_text("old signature")
+            subprocess.run(
+                [
+                    sys.executable, str(generator), "--dist-dir", directory,
+                    "--base-url", "https://example.test/release",
+                ],
+                check=True, capture_output=True, text=True,
+                env={**os.environ, "UPDATER_SIGNING_PRIVATE_KEY": ""},
+            )
+            self.assertTrue((Path(directory) / "latest.json").exists())
+            self.assertFalse(signature.exists())
+
 
 if __name__ == "__main__":
     unittest.main()
