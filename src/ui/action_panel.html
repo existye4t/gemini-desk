@@ -506,7 +506,7 @@
   }
 
   function applyTemplate(tpl, text) {
-    if (tpl.includes('{{text}}')) return tpl.replaceAll('{{text}}', text);
+    if (tpl.includes('{{text}}')) return tpl.replaceAll('{{text}}', () => text);
     return text ? `${tpl}\n\n${text}` : tpl;
   }
 
