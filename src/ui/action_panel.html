@@ -687,8 +687,8 @@
 
   function currentPromptText() {
     if (mode === 'screenshot') return $('screenshot-prompt').value.trim();
-    if (mode === 'clipboard') return $('palette-editor').value.trim();
-    return $('selection-editor').value.trim();
+    if (mode === 'clipboard') return $('palette-editor').value;
+    return $('selection-editor').value;
   }
 
   function submitPrimary() {
@@ -696,7 +696,7 @@
       post({ type: 'confirm_screenshot', prompt: currentPromptText() });
     } else {
       const text = currentPromptText();
-      if (!text) return;
+      if (!text.trim()) return;
       post({ type: 'confirm_text', prompt: text });
     }
   }
