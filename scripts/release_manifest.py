@@ -156,9 +156,8 @@ def main() -> None:
         if p.is_file() and p.name not in ("latest.json", "latest.json.sig", "SHA256SUMS.txt")
     )
 
-    sums_lines = []
-    for f in all_files:
-        sums_lines.append(f"{sha256_file(f)}  {f.name}")
+    hashes = {f: sha256_file(f) for f in all_files}
+    sums_lines = [f"{digest}  {f.name}" for f, digest in hashes.items()]
     (dist_dir / "SHA256SUMS.txt").write_text("\n".join(sums_lines) + ("\n" if sums_lines else ""), encoding="utf-8")
     print(f"Wrote {dist_dir / 'SHA256SUMS.txt'} ({len(sums_lines)} files)")
 
@@ -180,7 +179,7 @@ def main() -> None:
             if f.name == f"GeminiDesk-{version}{suffix}":
                 artifacts[platform_key] = {
                     "url": f"{base_url}/{f.name}",
-                    "sha256": sha256_file(f),
+                    "sha256": hashes[f],
                     "size": f.stat().st_size,
                     "kind": kind,
                     "filename": f.name,

@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -5,9 +6,36 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
+
+import release_manifest
 
 
 class ReleaseManifestTests(unittest.TestCase):
+    def test_platform_asset_hash_is_reused_in_manifest_and_checksum_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            dist = Path(directory)
+            asset = dist / "GeminiDesk-2.0.0-Windows-x64-Setup.exe"
+            data = b"test release asset"
+            asset.write_bytes(data)
+
+            args = [
+                "release_manifest.py", "--version", "2.0.0", "--dist-dir", directory,
+                "--base-url", "https://example.test/v2.0.0",
+            ]
+            with (
+                mock.patch.object(sys, "argv", args),
+                mock.patch.dict(os.environ, {"UPDATER_SIGNING_PRIVATE_KEY": ""}),
+                mock.patch.object(release_manifest, "sha256_file", wraps=release_manifest.sha256_file) as hash_file,
+            ):
+                release_manifest.main()
+
+            hash_file.assert_called_once_with(asset)
+            digest = hashlib.sha256(data).hexdigest()
+            manifest = json.loads((dist / "latest.json").read_text())
+            self.assertEqual(manifest["artifacts"]["windows-x86_64"]["sha256"], digest)
+            self.assertEqual((dist / "SHA256SUMS.txt").read_text(), f"{digest}  {asset.name}\n")
+
     def test_reused_dist_directory_only_selects_requested_version(self):
         generator = Path(__file__).with_name("release_manifest.py")
         with tempfile.TemporaryDirectory() as directory:
