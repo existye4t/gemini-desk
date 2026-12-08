@@ -186,6 +186,9 @@ def main() -> None:
                 }
                 break
 
+    if not artifacts:
+        parser.error(f"no updater artifacts match GeminiDesk version {version} in {dist_dir}")
+
     release_notes = f"GeminiDesk v{args.version}"
     if args.notes_file and Path(args.notes_file).is_file():
         release_notes = Path(args.notes_file).read_text(encoding="utf-8").strip()[:4096]

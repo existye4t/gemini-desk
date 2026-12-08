@@ -67,6 +67,7 @@ class ReleaseManifestTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             signature = Path(directory) / "latest.json.sig"
             signature.write_text("old signature")
+            (Path(directory) / "GeminiDesk-1.0.2-Linux-x86_64.AppImage").write_bytes(b"asset")
             subprocess.run(
                 [
                     sys.executable, str(generator), "--dist-dir", directory,
@@ -77,6 +78,28 @@ class ReleaseManifestTests(unittest.TestCase):
             )
             self.assertTrue((Path(directory) / "latest.json").exists())
             self.assertFalse(signature.exists())
+
+    def test_empty_updater_release_does_not_replace_existing_metadata(self):
+        generator = Path(__file__).with_name("release_manifest.py")
+        with tempfile.TemporaryDirectory() as directory:
+            dist = Path(directory)
+            (dist / "GeminiDesk-1.0.0-Linux-x86_64.AppImage").write_bytes(b"wrong version")
+            manifest = dist / "latest.json"
+            signature = dist / "latest.json.sig"
+            manifest.write_text("old manifest")
+            signature.write_text("old signature")
+            result = subprocess.run(
+                [
+                    sys.executable, str(generator), "--version", "2.0.0",
+                    "--dist-dir", directory, "--base-url", "https://example.test/v2.0.0",
+                ],
+                capture_output=True, text=True,
+                env={**os.environ, "UPDATER_SIGNING_PRIVATE_KEY": ""},
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("no updater artifacts match GeminiDesk version 2.0.0", result.stderr)
+            self.assertEqual(manifest.read_text(), "old manifest")
+            self.assertEqual(signature.read_text(), "old signature")
 
 
 if __name__ == "__main__":
