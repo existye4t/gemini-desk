@@ -562,6 +562,32 @@ mod linux_impl {
         }
     }
 
+    fn write_with_cli_fallbacks<F>(
+        candidates: &[(&str, &[&str])],
+        prior_result: Option<Result<(), String>>,
+        missing_tools_err: &str,
+        mut run_cmd: F,
+    ) -> Result<(), String>
+    where
+        F: FnMut(&str, &[&str]) -> Option<Result<(), String>>,
+    {
+        let mut last_err: Option<String> = None;
+
+        for (bin, args) in candidates {
+            match run_cmd(bin, args) {
+                Some(Ok(())) => return Ok(()),
+                Some(Err(err)) => last_err = Some(err),
+                None => {}
+            }
+        }
+
+        match prior_result {
+            Some(Ok(())) => Ok(()),
+            Some(Err(prior_err)) => Err(last_err.unwrap_or(prior_err)),
+            None => Err(last_err.unwrap_or_else(|| missing_tools_err.into())),
+        }
+    }
+
     pub fn write_unicode_text(text: &str) -> Result<(), String> {
         let mut wrote_any = false;
         if write_gtk_clipboard_text(text) {
@@ -585,20 +611,12 @@ mod linux_impl {
             ]
         };
 
-        for (bin, args) in candidates {
-            if let Some(res) = pipe_to_cmd(bin, args, text.as_bytes()) {
-                return res;
-            }
-        }
-
-        if wrote_any {
-            Ok(())
-        } else {
-            Err(
-                "Install `wl-clipboard` (Wayland) or `xclip` (X11) to write to the clipboard."
-                    .into(),
-            )
-        }
+        write_with_cli_fallbacks(
+            candidates,
+            wrote_any.then_some(Ok(())),
+            "Install `wl-clipboard` (Wayland) or `xclip` (X11) to write to the clipboard.",
+            |bin, args| pipe_to_cmd(bin, args, text.as_bytes()),
+        )
     }
 
     pub fn write_png_image(png_bytes: &[u8]) -> Result<(), String> {
@@ -626,17 +644,80 @@ mod linux_impl {
             ]
         };
 
-        for (bin, args) in candidates {
-            if let Some(res) = pipe_to_cmd(bin, args, png_bytes) {
-                return res;
-            }
+        write_with_cli_fallbacks(
+            candidates,
+            gtk_wrote,
+            "Install `wl-clipboard` (Wayland) or `xclip` (X11) to copy images.",
+            |bin, args| pipe_to_cmd(bin, args, png_bytes),
+        )
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::write_with_cli_fallbacks;
+
+        #[test]
+        fn falls_back_to_second_cli_tool_after_first_fails() {
+            let candidates: &[(&str, &[&str])] = &[
+                ("wl-copy", &[]),
+                ("xclip", &["-i", "-selection", "clipboard"]),
+                ("xsel", &["-ib"]),
+            ];
+            let mut attempted = Vec::new();
+
+            let res = write_with_cli_fallbacks(candidates, None, "no tools", |bin, _| {
+                attempted.push(bin.to_string());
+                match bin {
+                    "wl-copy" => Some(Err("wl-copy exited with exit status: 1".into())),
+                    "xclip" => Some(Ok(())),
+                    _ => panic!("should stop once a CLI fallback succeeds"),
+                }
+            });
+
+            assert_eq!(res, Ok(()));
+            assert_eq!(attempted, vec!["wl-copy", "xclip"]);
         }
 
-        if let Some(res) = gtk_wrote {
-            return res;
+        #[test]
+        fn preserves_prior_native_write_when_cli_tools_fail() {
+            let candidates: &[(&str, &[&str])] = &[
+                ("wl-copy", &[]),
+                ("xclip", &["-i", "-selection", "clipboard"]),
+            ];
+            let mut attempted = Vec::new();
+
+            let res = write_with_cli_fallbacks(candidates, Some(Ok(())), "no tools", |bin, _| {
+                attempted.push(bin.to_string());
+                Some(Err(format!("{bin} exited with exit status: 1")))
+            });
+
+            assert_eq!(res, Ok(()));
+            assert_eq!(attempted, vec!["wl-copy", "xclip"]);
         }
 
-        Err("Install `wl-clipboard` (Wayland) or `xclip` (X11) to copy images.".into())
+        #[test]
+        fn returns_error_when_all_clipboard_methods_fail() {
+            let candidates: &[(&str, &[&str])] = &[
+                ("wl-copy", &[]),
+                ("xclip", &["-i", "-selection", "clipboard"]),
+            ];
+
+            let cli_err = write_with_cli_fallbacks(candidates, None, "no tools", |bin, _| {
+                Some(Err(format!("{bin} failed")))
+            });
+            assert_eq!(cli_err, Err("xclip failed".into()));
+
+            let missing_err = write_with_cli_fallbacks(candidates, None, "no tools", |_, _| None);
+            assert_eq!(missing_err, Err("no tools".into()));
+
+            let gtk_err = write_with_cli_fallbacks(
+                candidates,
+                Some(Err("gtk decode failed".into())),
+                "no tools",
+                |_, _| None,
+            );
+            assert_eq!(gtk_err, Err("gtk decode failed".into()));
+        }
     }
 }
 
