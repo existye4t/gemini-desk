@@ -317,6 +317,7 @@ fn encode_target(target: ActivationTarget) -> Vec<u8> {
                 b"settings\n".to_vec()
             }
         }
+        ActivationTarget::SignIn => b"sign_in\n".to_vec(),
         ActivationTarget::ClipboardActions => b"clipboard_actions\n".to_vec(),
         ActivationTarget::AskSelection => b"ask_selection\n".to_vec(),
         ActivationTarget::Screenshot => b"screenshot\n".to_vec(),
@@ -334,6 +335,7 @@ fn decode_target(line: &str) -> Option<AppEvent> {
         "quick_chat" => Some(AppEvent::ToggleQuickChat),
         "companion" => Some(AppEvent::ToggleCompanion),
         "settings" => Some(AppEvent::OpenSettings(None)),
+        "sign_in" => Some(AppEvent::StartSignIn),
         "clipboard_actions" => Some(AppEvent::InvokeClipboardActions),
         "ask_selection" => Some(AppEvent::InvokeAskSelection),
         "screenshot" => Some(AppEvent::InvokeScreenshot),
@@ -403,4 +405,17 @@ pub fn start_activation_listener(
             }
         })
         .ok();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn encodes_and_decodes_sign_in_activation_target() {
+        let encoded = encode_target(ActivationTarget::SignIn);
+        assert_eq!(encoded, b"sign_in\n");
+        let decoded = decode_target(std::str::from_utf8(&encoded).unwrap());
+        assert!(matches!(decoded, Some(AppEvent::StartSignIn)));
+    }
 }

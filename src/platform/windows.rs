@@ -52,6 +52,7 @@ pub const WM_ACTIVATE_SETTINGS: u32 = WM_APP + 0x104;
 pub const WM_ACTIVATE_CLIPBOARD: u32 = WM_APP + 0x105;
 pub const WM_ACTIVATE_ASK_SELECTION: u32 = WM_APP + 0x106;
 pub const WM_ACTIVATE_SCREENSHOT: u32 = WM_APP + 0x107;
+pub const WM_ACTIVATE_SIGN_IN: u32 = WM_APP + 0x108;
 
 pub const MAIN_WINDOW_TITLE_BASE: &str = "GeminiDesk";
 
@@ -437,6 +438,7 @@ pub fn acquire_single_instance(target: ActivationTarget) -> Option<SingleInstanc
                     ActivationTarget::QuickChat => WM_ACTIVATE_QUICK_CHAT,
                     ActivationTarget::Companion => WM_ACTIVATE_COMPANION,
                     ActivationTarget::Settings => WM_ACTIVATE_SETTINGS,
+                    ActivationTarget::SignIn => WM_ACTIVATE_SIGN_IN,
                     ActivationTarget::ClipboardActions => WM_ACTIVATE_CLIPBOARD,
                     ActivationTarget::AskSelection => WM_ACTIVATE_ASK_SELECTION,
                     ActivationTarget::Screenshot => WM_ACTIVATE_SCREENSHOT,
@@ -502,6 +504,10 @@ unsafe extern "system" fn activation_subclass_proc(
             }
             WM_ACTIVATE_SETTINGS => {
                 let _ = proxy.send_event(crate::app::AppEvent::OpenSettings(None));
+                return LRESULT(0);
+            }
+            WM_ACTIVATE_SIGN_IN => {
+                let _ = proxy.send_event(crate::app::AppEvent::StartSignIn);
                 return LRESULT(0);
             }
             WM_ACTIVATE_CLIPBOARD => {

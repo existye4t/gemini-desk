@@ -109,6 +109,8 @@ impl LaunchOptions {
             ActivationTarget::Companion
         } else if self.open_settings {
             ActivationTarget::Settings
+        } else if self.start_sign_in {
+            ActivationTarget::SignIn
         } else if self.open_clipboard_actions {
             ActivationTarget::ClipboardActions
         } else if self.open_ask_selection {
@@ -133,6 +135,7 @@ pub enum AppEvent {
     ToggleCompanionAlwaysOnTop,
     NewChat,
     OpenSettings(Option<String>),
+    StartSignIn,
     SettingsIpc(SettingsIpcMessage),
     ActionIpc(ActionIpcMessage),
     InvokeAskSelection,
@@ -1408,6 +1411,7 @@ pub fn run(options: LaunchOptions) -> Result<(), Box<dyn std::error::Error>> {
                     app.engine.focus();
                 }
                 AppEvent::OpenSettings(tab) => app.open_or_focus_settings(target, tab),
+                AppEvent::StartSignIn => app.start_auth_flow(SignInFlow::AccountChooser),
                 AppEvent::SettingsIpc(msg) => match msg {
                     SettingsIpcMessage::Ready => app.push_settings_state(None),
                     SettingsIpcMessage::SaveConfig { config: new_cfg } => {
@@ -1981,4 +1985,22 @@ pub fn run(options: LaunchOptions) -> Result<(), Box<dyn std::error::Error>> {
             _ => {}
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn launch_options_maps_sign_in_flag_to_sign_in_activation_target() {
+        let opts = LaunchOptions {
+            start_sign_in: true,
+            ..Default::default()
+        };
+        assert_eq!(opts.activation_target(), ActivationTarget::SignIn);
+        assert_eq!(
+            LaunchOptions::default().activation_target(),
+            ActivationTarget::MainWindow
+        );
+    }
 }

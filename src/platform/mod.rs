@@ -474,6 +474,7 @@ pub enum ActivationTarget {
     QuickChat,
     Companion,
     Settings,
+    SignIn,
     ClipboardActions,
     AskSelection,
     Screenshot,
