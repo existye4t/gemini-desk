@@ -1941,10 +1941,10 @@ pub fn run(options: LaunchOptions) -> Result<(), Box<dyn std::error::Error>> {
                             if app.companion_window.is_minimized() {
                                 app.enter_background_state();
                             } else if app.companion_window.is_visible() {
-                                if app.active_host == ActiveHost::Companion
-                                    && (app.engine.is_low_memory() || app.engine.is_suspended())
-                                {
-                                    app.wake_engine();
+                                if app.active_host == ActiveHost::Companion {
+                                    if app.engine.is_low_memory() || app.engine.is_suspended() {
+                                        app.wake_engine();
+                                    }
                                     app.engine.sync_bounds_to_window(&app.companion_window);
                                 }
                                 app.capture_companion_geometry();
