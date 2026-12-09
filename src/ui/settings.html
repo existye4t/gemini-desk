@@ -1381,7 +1381,7 @@
       row.querySelector(`[data-tpl-label="${idx}"]`).value = tpl.label;
       row.querySelector(`[data-tpl-prompt="${idx}"]`).value = tpl.prompt;
       row.querySelector(`[data-tpl-del="${idx}"]`).addEventListener('click', () => {
-        const list = collectTemplates();
+        const list = readTemplateRows();
         list.splice(idx, 1);
         renderTemplates(list);
       });
@@ -1389,11 +1389,25 @@
     });
   }
 
-  function collectTemplates() {
+  function readTemplateRows() {
     const items = [];
     $('template-list').querySelectorAll('.template-item').forEach((el, idx) => {
-      const label = el.querySelector('input').value.trim();
-      const prompt = el.querySelector('textarea').value.trim();
+      const label = el.querySelector('input').value;
+      const prompt = el.querySelector('textarea').value;
+      items.push({
+        id: label.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_') || `tpl_${idx}`,
+        label,
+        prompt,
+      });
+    });
+    return items;
+  }
+
+  function collectTemplates() {
+    const items = [];
+    readTemplateRows().forEach((row, idx) => {
+      const label = row.label.trim();
+      const prompt = row.prompt.trim();
       if (label && prompt) {
         items.push({
           id: label.toLowerCase().replace(/[^a-z0-9]+/g, '_') || `tpl_${idx}`,
@@ -1811,7 +1825,7 @@
   });
 
   $('add_template').addEventListener('click', () => {
-    const list = collectTemplates();
+    const list = readTemplateRows();
     list.push({ id: `custom_${Date.now()}`, label: 'Custom action', prompt: 'Process this:\n\n{{text}}' });
     renderTemplates(list);
   });
